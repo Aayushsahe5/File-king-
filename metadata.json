@@ -1,0 +1,6 @@
+{
+  "name": "4K Game Hub",
+  "description": "Fire Esports themed Android gaming hub with 4 native HD mini-games, India & Nepal redeem codes, and Firebase cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

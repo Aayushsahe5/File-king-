@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">4K Game Hub</string>
+    <string name="auth_subtitle">Play 4 instant HD arcade games, earn Fire Coins, and claim India &amp; Nepal promo rewards.</string>
+    <string name="auth_feat_games_title">4 Native 60fps Mini-Games</string>
+    <string name="auth_feat_games_desc">Fire Striker 4K, Crimson Drift, Gold Brick Blitz &amp; Ember Matrix</string>
+    <string name="auth_feat_redeem_title">India &amp; Nepal Redeem Vault</string>
+    <string name="auth_feat_redeem_desc">Switch IN / NP regions to claim official promo codes (zero real payments)</string>
+    <string name="auth_feat_cloud_title">Firebase Cloud Sync</string>
+    <string name="auth_feat_cloud_desc">Save high scores, Fire Coins, and unlocked esports frames safely</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_hub">Game Hub</string>
+    <string name="nav_vault">Redeem</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="search_games_hint">Search 4K HD mini-games...</string>
+    <string name="redeem_code_hint">Enter code (e.g. IN-FIRE-500)</string>
+</resources>

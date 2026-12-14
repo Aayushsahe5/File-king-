@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, region preference (IN or NP), coin wallet, and XP.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Player email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile avatar URL."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["IN", "NP"],
+          "description": "Active country code for India (IN) or Nepal (NP)."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Total Fire Coins balance."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Total esports XP earned across mini-games."
+        },
+        "selectedFrameId": {
+          "type": "string",
+          "description": "Optional equipped profile frame ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile or wallet update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "region", "coins", "totalXp", "createdAt", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Per-game personal best score, play count, and coins earned.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "gameId": {
+          "type": "string",
+          "description": "Mini-game identifier matching the document ID."
+        },
+        "gameTitle": {
+          "type": "string",
+          "description": "Display title of the mini-game."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest score achieved in this mini-game."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed sessions."
+        },
+        "coinsEarned": {
+          "type": "integer",
+          "description": "Cumulative Fire Coins earned from this mini-game."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first played (FieldValue.serverTimestamp())."
+        },
+        "lastPlayedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest session (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "gameId", "gameTitle", "bestScore", "gamesPlayed", "coinsEarned", "createdAt", "lastPlayedAt"]
+    },
+    "RedemptionRecord": {
+      "title": "RedemptionRecord",
+      "description": "Immutable record of an India or Nepal promotional redeem code claimed by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "code": {
+          "type": "string",
+          "description": "Normalized uppercase promo code matching the document ID."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["IN", "NP", "ALL"],
+          "description": "Eligible region tag."
+        },
+        "rewardTitle": {
+          "type": "string",
+          "description": "Human-readable reward title."
+        },
+        "serviceTag": {
+          "type": "string",
+          "description": "Service or perk category label."
+        },
+        "coinsAwarded": {
+          "type": "integer",
+          "description": "Fire Coins granted by this promo code."
+        },
+        "redeemedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when code was redeemed (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "code", "region", "rewardTitle", "serviceTag", "coinsAwarded", "redeemedAt"]
+    },
+    "UnlockedItem": {
+      "title": "UnlockedItem",
+      "description": "In-app esports reward unlocked from the Rewards Vault using Fire Coins.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reward item identifier matching the document ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display name of the unlocked reward."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["FRAME", "VIP", "BADGE"],
+          "description": "Reward category."
+        },
+        "costCoins": {
+          "type": "integer",
+          "description": "Fire Coins spent to unlock the reward."
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of unlock (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "itemId", "title", "category", "costCoins", "unlockedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profile, region setting, Fire Coin balance, and XP."
+    },
+    "/users/{userId}/scores/{gameId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Per-user mini-game personal best scores and play counts."
+    },
+    "/users/{userId}/redemptions/{codeId}": {
+      "schema": { "$ref": "#/entities/RedemptionRecord" },
+      "description": "Per-user claimed India and Nepal promotional redeem code records."
+    },
+    "/users/{userId}/unlocked_items/{itemId}": {
+      "schema": { "$ref": "#/entities/UnlockedItem" },
+      "description": "Per-user unlocked Rewards Vault items (frames, VIP passes, badges)."
+    }
+  }
+}

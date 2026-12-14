@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.region is string && (data.region == 'IN' || data.region == 'NP') &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             (!('selectedFrameId' in data) || (data.selectedFrameId is string && data.selectedFrameId.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameScore(data, userId, gameId) {
+      return data.userId is string && data.userId == userId &&
+             data.gameId is string && data.gameId == gameId && data.gameId.size() >= 1 && data.gameId.size() <= 64 &&
+             data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 80 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 1 && data.gamesPlayed <= 1000000 &&
+             data.coinsEarned is int && data.coinsEarned >= 0 && data.coinsEarned <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.lastPlayedAt is timestamp && data.lastPlayedAt <= request.time;
+    }
+
+    function isValidRedemption(data, userId, codeId) {
+      return data.userId is string && data.userId == userId &&
+             data.code is string && data.code == codeId && data.code.size() >= 3 && data.code.size() <= 32 &&
+             data.region is string && (data.region == 'IN' || data.region == 'NP' || data.region == 'ALL') &&
+             data.rewardTitle is string && data.rewardTitle.size() >= 1 && data.rewardTitle.size() <= 100 &&
+             data.serviceTag is string && data.serviceTag.size() >= 1 && data.serviceTag.size() <= 40 &&
+             data.coinsAwarded is int && data.coinsAwarded >= 0 && data.coinsAwarded <= 50000 &&
+             data.redeemedAt is timestamp && data.redeemedAt <= request.time;
+    }
+
+    function isValidUnlockedItem(data, userId, itemId) {
+      return data.userId is string && data.userId == userId &&
+             data.itemId is string && data.itemId == itemId && data.itemId.size() >= 1 && data.itemId.size() <= 64 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category is string && (data.category == 'FRAME' || data.category == 'VIP' || data.category == 'BADGE') &&
+             data.costCoins is int && data.costCoins >= 0 && data.costCoins <= 1000000 &&
+             data.unlockedAt is timestamp && data.unlockedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'region', 'coins', 'totalXp', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'region', 'coins', 'totalXp', 'selectedFrameId', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'region', 'coins', 'totalXp', 'selectedFrameId', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /scores/{gameId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(gameId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         incoming().keys().hasAll(['userId', 'gameId', 'gameTitle', 'bestScore', 'gamesPlayed', 'coinsEarned', 'createdAt', 'lastPlayedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'gameId', 'gameTitle', 'bestScore', 'gamesPlayed', 'coinsEarned', 'createdAt', 'lastPlayedAt']) &&
+                         isValidGameScore(incoming(), userId, gameId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         isValidGameScore(incoming(), userId, gameId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().gameId == existing().gameId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['gameTitle', 'bestScore', 'gamesPlayed', 'coinsEarned', 'lastPlayedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(gameId);
+      }
+
+      match /redemptions/{codeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(codeId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(codeId) &&
+                         incoming().keys().hasAll(['userId', 'code', 'region', 'rewardTitle', 'serviceTag', 'coinsAwarded', 'redeemedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'code', 'region', 'rewardTitle', 'serviceTag', 'coinsAwarded', 'redeemedAt']) &&
+                         isValidRedemption(incoming(), userId, codeId);
+
+        allow update, delete: if false;
+      }
+
+      match /unlocked_items/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'itemId', 'title', 'category', 'costCoins', 'unlockedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemId', 'title', 'category', 'costCoins', 'unlockedAt']) &&
+                         isValidUnlockedItem(incoming(), userId, itemId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
